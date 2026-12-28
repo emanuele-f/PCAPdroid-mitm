@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with PCAPdroid.  If not, see <http://www.gnu.org/licenses/>.
  *
- * Copyright 2022-24 - Emanuele Faranda
+ * Copyright 2022-26 - Emanuele Faranda
  */
 
 package com.pcapdroid.mitm;
@@ -47,6 +47,7 @@ import java.io.IOException;
 import java.lang.ref.WeakReference;
 
 import com.pcapdroid.mitm.MitmAPI.MitmConfig;
+import com.pcapdroid.mitm.MitmAPI.ProxyMode;
 
 public class MitmService extends Service implements Runnable {
     static final String TAG = "Mitmproxy";
@@ -146,15 +147,27 @@ public class MitmService extends Service implements Runnable {
         builder.append("-q --set onboarding=false --listen-host 127.0.0.1 -p ");
         builder.append(mConf.proxyPort);
 
-        if(mConf.transparentMode) {
-            builder.append(" --mode transparent");
-        } else {
-            builder.append(" --mode socks5");
+        switch(mConf.proxyMode) {
+            case SOCKS5:
+                builder.append(" --mode socks5");
+                break;
+            case TRANSPARENT:
+                builder.append(" --mode transparent");
+                break;
+            case UPSTREAM:
+                builder.append(" --mode upstream:");
+                builder.append(mConf.upstreamProxy);
 
-            if(mConf.proxyAuth != null) {
-                builder.append(" --proxyauth ");
-                builder.append(mConf.proxyAuth);
-            }
+                if(mConf.upstreamAuth != null) {
+                    builder.append(" --upstream-auth=");
+                    builder.append(Utils.shellQuote(mConf.upstreamAuth));
+                }
+                break;
+        }
+
+        if((mConf.proxyMode != ProxyMode.TRANSPARENT) && (mConf.proxyAuth != null)) {
+            builder.append(" --proxyauth ");
+            builder.append(mConf.proxyAuth);
         }
 
         if(mConf.sslInsecure)
@@ -172,9 +185,9 @@ public class MitmService extends Service implements Runnable {
     public void run() {
         String args = getMitmproxyArgs();
 
-        // SOCKS5 mode is used with VPNService, so we must dump the client (original) connection
+        // SOCKS5/upstream mode is used with VPNService, so we must dump the client (original) connection
         // Transparent mode is used with root mode where we capture the internet interface, so we must dump the server connection
-        boolean dump_client = !mConf.transparentMode;
+        boolean dump_client = (mConf.proxyMode != ProxyMode.TRANSPARENT);
 
         String[] enabled_addons = AddonsActivity.getEnabledAddons(this).toArray(new String[]{});
 

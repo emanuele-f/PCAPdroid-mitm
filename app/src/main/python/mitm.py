@@ -107,6 +107,10 @@ def jarray_to_set(arr):
         rv.add(elem)
     return rv
 
+def mask_credentials(args):
+    prefix = "--upstream-auth="
+    return [prefix + "***" if arg.startswith(prefix) else arg for arg in args]
+
 # Entrypoint: runs mitmproxy
 # From mitmproxy.tools.main.run, without the signal handlers
 def run(fd: int, jenabled_addons, addons_home: str, dump_client: bool,
@@ -124,6 +128,10 @@ def run(fd: int, jenabled_addons, addons_home: str, dump_client: bool,
                 remove_stale_log_handlers()
                 opts = options.Options()
                 master = dump.DumpMaster(opts)
+
+                # workaround to prevent mitmproxy from leaking the proxy credentials to the
+                # destination server with plaintext HTTP requests with upstream mode (upstream bug)
+                master.addons.get("upstreamauth").requestheaders = None
 
                 # instantiate PCAPdroid early to send error log via the API
                 pcapdroid = PCAPdroid(sock, AddonOpts(dump_client, dump_keylog, short_payload))
@@ -157,9 +165,10 @@ def run(fd: int, jenabled_addons, addons_home: str, dump_client: bool,
                                 print("Loading user addon: " + f)
                                 load_addon(fname, master.addons)
 
-                print("mitmdump " + mitm_args)
+                args_list = shlex.split(mitm_args)
+                print("mitmdump " + " ".join(mask_credentials(args_list)))
                 parser = cmdline.mitmdump(opts)
-                args = parser.parse_args(shlex.split(mitm_args))
+                args = parser.parse_args(args_list)
                 # mitmproxy.tools.main.run() applies --set via opts.set(*args.setoptions,
                 # defer=True) before process_options(); this embedded runner never did, so any
                 # addon-registered --set option silently kept its default.

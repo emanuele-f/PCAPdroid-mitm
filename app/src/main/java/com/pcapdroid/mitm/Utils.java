@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with PCAPdroid.  If not, see <http://www.gnu.org/licenses/>.
  *
- * Copyright 2023 - Emanuele Faranda
+ * Copyright 2023-26 - Emanuele Faranda
  */
 
 package com.pcapdroid.mitm;
@@ -34,6 +34,11 @@ import android.widget.TextView;
 import java.util.List;
 
 public class Utils {
+    // Quotes the value as a single shell word, same as the python shlex.quote
+    public static String shellQuote(String val) {
+        return "'" + val.replace("'", "'\"'\"'") + "'";
+    }
+
     public static void showHintDialog(Context ctx, int id) {
         AlertDialog.Builder builder = new AlertDialog.Builder(ctx);
         builder.setTitle(R.string.hint);
