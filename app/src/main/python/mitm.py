@@ -15,7 +15,7 @@
 #  You should have received a copy of the GNU General Public License
 #  along with PCAPdroid.  If not, see <http://www.gnu.org/licenses/>.
 #
-#  Copyright 2023 - Emanuele Faranda
+#  Copyright 2023-26 - Emanuele Faranda
 #
 
 import os
@@ -31,6 +31,7 @@ from pcapdroid import PCAPdroid, AddonOpts
 from js_injector import JsInjector
 from pathlib import Path
 import traceback
+import shlex
 import socket
 import asyncio
 import sys
@@ -158,7 +159,7 @@ def run(fd: int, jenabled_addons, addons_home: str, dump_client: bool,
 
                 print("mitmdump " + mitm_args)
                 parser = cmdline.mitmdump(opts)
-                args = parser.parse_args(mitm_args.split())
+                args = parser.parse_args(shlex.split(mitm_args))
                 # mitmproxy.tools.main.run() applies --set via opts.set(*args.setoptions,
                 # defer=True) before process_options(); this embedded runner never did, so any
                 # addon-registered --set option silently kept its default.
